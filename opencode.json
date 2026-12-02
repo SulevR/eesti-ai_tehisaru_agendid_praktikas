@@ -1,7 +1,6 @@
 {
   "model": "opencode/big-pickle",
   "small_model": "opencode/big-pickle",
-  "enabled_providers": ["opencode"],
   "autoupdate": false,
   "share": "disabled",
   "permission": {
