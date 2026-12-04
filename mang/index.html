@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tantsiv Tarzan</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: #e9f4ff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 1rem;
+      color: #1d2b1a;
+    }
+    h1 { margin: 0.5rem 0 1rem; }
+
+    /* ---------- Mängu ala ---------- */
+    .stage {
+      width: min(92vw, 560px);
+      border-radius: 16px;
+      overflow: hidden;
+      border: 3px solid #7fb069;
+    }
+    .scene { display: block; width: 100%; height: auto; }
+
+    /* Liaanid: pöördepunkt on ekraani ülaservas (350, 0) */
+    .swing { transform-box: view-box; transform-origin: 350px 0px; }
+    .vine { opacity: 0; }
+
+    /* Tarzani kehaosad pöörlevad oma ülaservast (õla või puusa) */
+    #tarzan { transform-box: fill-box; transform-origin: 50% 100%; }
+    .larm, .rarm, .lleg, .rleg { transform-box: fill-box; transform-origin: 50% 0; }
+    .bellows { transform-box: fill-box; transform-origin: 50% 50%; }
+    .accordion { display: none; }
+    .banana { display: none; }
+
+    /* Tantsuliigutused m1..m5 */
+    .m1 { animation: hop 0.6s ease-in-out infinite; }
+    .m1 .larm { animation: lUp 0.6s ease-in-out infinite; }
+    .m1 .rarm { animation: rUp 0.6s ease-in-out infinite; }
+
+    .m2 { animation: wiggle 0.5s ease-in-out infinite; }
+    .m2 .larm { animation: lOut 0.5s ease-in-out infinite; }
+    .m2 .rarm { animation: rOut 0.5s ease-in-out infinite; }
+
+    .m3 .lleg { animation: lKick 0.5s ease-in-out infinite; }
+    .m3 .rleg { animation: rKick 0.5s ease-in-out infinite; }
+    .m3 .larm { transform: rotate(90deg); }
+    .m3 .rarm { transform: rotate(-90deg); }
+
+    .m4 { animation: turn 1.2s linear infinite; }
+    .m4 .larm { transform: rotate(160deg); }
+    .m4 .rarm { transform: rotate(-160deg); }
+
+    .m5 { animation: wiggle 1s ease-in-out infinite; }
+    .m5 .accordion { display: inline; }
+    .m5 .bellows { animation: squeeze 0.8s ease-in-out infinite; }
+    .m5 .larm { transform: rotate(-40deg); }
+    .m5 .rarm { transform: rotate(40deg); }
+
+    /* Banaanisöömine: parem käsi tõuseb suu juurde, banaan liigub käega kaasas */
+    [data-state="banana"] .rarm { animation: eatArm 1.6s ease-in-out infinite; }
+    [data-state="banana"] .banana { display: inline; animation: eatBanana 1.6s ease-in-out infinite; }
+
+    /* Liaanil liuglemine: käed üleval, kogu liaanikiht kõigub */
+    [data-state="vine"] .vine { opacity: 1; }
+    [data-state="vine"] .swing { animation: sway 2s ease-in-out infinite alternate; }
+    [data-state="vine"] .larm { transform: rotate(160deg); }
+    [data-state="vine"] .rarm { transform: rotate(-160deg); }
+
+    @keyframes hop { 50% { transform: translateY(-24px); } }
+    @keyframes wiggle { 50% { transform: rotate(-6deg); } 100% { transform: rotate(6deg); } }
+    @keyframes turn {
+      0%, 100% { transform: scaleX(1); }
+      25% { transform: scaleX(0.3); }
+      50% { transform: scaleX(-1); }
+      75% { transform: scaleX(-0.3); }
+    }
+    @keyframes lUp { 0%, 100% { transform: rotate(20deg); } 50% { transform: rotate(160deg); } }
+    @keyframes rUp { 0%, 100% { transform: rotate(-20deg); } 50% { transform: rotate(-160deg); } }
+    @keyframes lOut { 0%, 100% { transform: rotate(90deg); } 50% { transform: rotate(40deg); } }
+    @keyframes rOut { 0%, 100% { transform: rotate(-90deg); } 50% { transform: rotate(-40deg); } }
+    @keyframes lKick { 0%, 100% { transform: rotate(-20deg); } 50% { transform: rotate(35deg); } }
+    @keyframes rKick { 0%, 100% { transform: rotate(35deg); } 50% { transform: rotate(-20deg); } }
+    @keyframes squeeze { 50% { transform: scaleX(0.6); } }
+    @keyframes eatArm {
+      0%, 100% { transform: rotate(0deg); }
+      25% { transform: rotate(55deg); }
+      50% { transform: rotate(110deg); }
+      75% { transform: rotate(55deg); }
+    }
+    @keyframes eatBanana {
+      0%, 100% { transform: translate(0px, 0px) rotate(0deg); }
+      25% { transform: translate(-38px, -20px) rotate(-30deg); }
+      50% { transform: translate(-43px, -62px) rotate(-40deg); }
+      75% { transform: translate(-38px, -20px) rotate(-30deg); }
+    }
+    @keyframes sway { from { transform: rotate(-25deg); } to { transform: rotate(25deg); } }
+
+    /* ---------- Nupp ---------- */
+    #tantsu {
+      margin-top: 1.25rem;
+      font-size: 1.4rem;
+      padding: 0.8rem 2.2rem;
+      border: none;
+      border-radius: 999px;
+      background: #d9534f;
+      color: #fff;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #a33a37;
+    }
+    #tantsu:active { transform: translateY(3px); box-shadow: 0 1px 0 #a33a37; }
+    #tantsu:focus-visible { outline: 3px solid #1d2b1a; outline-offset: 4px; }
+
+    #olek {
+      margin-top: 0.75rem;
+      min-height: 1.5rem;
+      color: #4a5a40;
+    }
+  </style>
+</head>
+<body>
+  <h1>Tantsiv Tarzan</h1>
+
+  <div class="stage" id="stage" data-state="dance">
+    <svg class="scene" viewBox="0 0 560 420" role="img" aria-label="Tarzan puu oksal">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#8fd0ff"/>
+          <stop offset="1" stop-color="#e9f8ff"/>
+        </linearGradient>
+        <radialGradient id="glow">
+          <stop offset="0" stop-color="#fff7c2" stop-opacity="0.9"/>
+          <stop offset="1" stop-color="#fff7c2" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="skin" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#e8b47a"/>
+          <stop offset="0.5" stop-color="#c68642"/>
+          <stop offset="1" stop-color="#9a6130"/>
+        </linearGradient>
+        <linearGradient id="hair" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#55392a"/>
+          <stop offset="1" stop-color="#22160d"/>
+        </linearGradient>
+        <linearGradient id="loin" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#9a6630"/>
+          <stop offset="1" stop-color="#5c3a1a"/>
+        </linearGradient>
+        <linearGradient id="bark" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#3f2716"/>
+          <stop offset="0.5" stop-color="#7a5230"/>
+          <stop offset="1" stop-color="#3f2716"/>
+        </linearGradient>
+        <linearGradient id="limb" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#7a5230"/>
+          <stop offset="1" stop-color="#4a2f1a"/>
+        </linearGradient>
+        <linearGradient id="banana" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#fff07a"/>
+          <stop offset="1" stop-color="#e0b400"/>
+        </linearGradient>
+        <linearGradient id="acc" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#d7352e"/>
+          <stop offset="1" stop-color="#8e1515"/>
+        </linearGradient>
+      </defs>
+
+      <!-- Taevas, päike, kaugemad kühmud -->
+      <rect width="560" height="420" fill="url(#sky)"/>
+      <circle cx="470" cy="62" r="60" fill="url(#glow)"/>
+      <circle cx="470" cy="62" r="22" fill="#fff3b0"/>
+      <path d="M0,250 C60,215 120,235 180,250 S300,220 360,240 S500,215 560,235 V420 H0Z" fill="#b8dfb0"/>
+      <g fill="#6fae66">
+        <ellipse cx="70" cy="262" rx="14" ry="22"/>
+        <ellipse cx="200" cy="268" rx="11" ry="18"/>
+        <ellipse cx="500" cy="250" rx="16" ry="26"/>
+      </g>
+      <path d="M0,290 C90,265 170,300 260,285 S430,262 560,292 V420 H0Z" fill="#8fc787"/>
+      <path d="M0,372 Q140,352 280,370 T560,366 V420 H0Z" fill="#6aa65c"/>
+
+      <!-- Puutüvi ja oks -->
+      <path d="M322,110 C318,220 322,320 316,402 L380,402 C372,320 376,220 374,110 Z" fill="url(#bark)"/>
+      <path d="M334,140 V390 M352,130 V380 M344,230 V300 M358,250 V340" stroke="#2c1b0e" stroke-width="2" opacity="0.45" fill="none"/>
+      <path d="M316,402 Q347,392 380,402 L380,412 L316,412 Z" fill="#4a2f1a"/>
+      <path d="M336,326 C400,314 470,316 548,324 L548,340 C470,338 400,342 336,346 Z" fill="url(#limb)"/>
+
+      <!-- Lehestik -->
+      <g>
+        <ellipse cx="250" cy="72" rx="84" ry="50" fill="#2e7d32"/>
+        <ellipse cx="360" cy="58" rx="92" ry="56" fill="#3f8f3a"/>
+        <ellipse cx="470" cy="96" rx="74" ry="46" fill="#2e7d32"/>
+        <ellipse cx="150" cy="112" rx="64" ry="42" fill="#3f8f3a"/>
+        <ellipse cx="300" cy="118" rx="120" ry="36" fill="#235f22" opacity="0.55"/>
+        <ellipse cx="380" cy="30" rx="56" ry="24" fill="#6dbb5a" opacity="0.8"/>
+        <ellipse cx="200" cy="58" rx="46" ry="20" fill="#56a94a" opacity="0.7"/>
+        <g fill="#6dbb5a">
+          <ellipse cx="110" cy="95" rx="9" ry="4" transform="rotate(-30 110 95)"/>
+          <ellipse cx="300" cy="30" rx="9" ry="4" transform="rotate(20 300 30)"/>
+          <ellipse cx="440" cy="40" rx="9" ry="4" transform="rotate(-15 440 40)"/>
+          <ellipse cx="520" cy="80" rx="9" ry="4" transform="rotate(30 520 80)"/>
+          <ellipse cx="60" cy="120" rx="9" ry="4" transform="rotate(10 60 120)"/>
+          <ellipse cx="230" cy="130" rx="9" ry="4" transform="rotate(-20 230 130)"/>
+          <ellipse cx="410" cy="125" rx="9" ry="4" transform="rotate(25 410 125)"/>
+        </g>
+      </g>
+
+      <!-- Liaanid ja Tarzan (liikuvad koos liaanikihiga) -->
+      <g class="swing" id="swing">
+        <g class="vine">
+          <path d="M350,0 Q346,96 343,190" stroke="#4e7a2a" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <path d="M349,0 Q345,96 342,190" stroke="#7fb35a" stroke-width="1.5" fill="none"/>
+          <path d="M350,0 Q384,100 417,190" stroke="#4e7a2a" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <path d="M349,0 Q383,100 416,190" stroke="#7fb35a" stroke-width="1.5" fill="none"/>
+        </g>
+
+        <g transform="translate(350 202)">
+          <ellipse cx="30" cy="121" rx="22" ry="3.5" fill="#000" opacity="0.18"/>
+          <g id="tarzan" class="tarzan m1">
+            <!-- Jalad -->
+            <rect class="lleg" x="15" y="66" width="12" height="54" rx="6" fill="url(#skin)"/>
+            <rect class="rleg" x="33" y="66" width="12" height="54" rx="6" fill="url(#skin)"/>
+
+            <!-- Keha ja vöökate -->
+            <path d="M10,30 Q30,22 50,30 Q54,40 50,60 Q48,68 30,68 Q12,68 10,60 Q6,40 10,30 Z" fill="url(#skin)"/>
+            <path d="M16,38 Q24,46 30,42 Q36,46 44,38" stroke="#7a4a20" stroke-width="1.2" fill="none" opacity="0.45"/>
+            <path d="M30,46 V64 M24,52 H36 M24,58 H36" stroke="#6b4018" stroke-width="1" fill="none" opacity="0.35"/>
+            <path d="M14,62 Q30,72 46,62 L50,80 Q44,86 38,80 L30,88 L22,80 Q16,86 10,80 Z" fill="url(#loin)"/>
+            <path d="M18,66 L22,80 M42,66 L38,80" stroke="#3b2410" stroke-width="0.8" opacity="0.5"/>
+
+            <!-- Akordion (ainult m5) -->
+            <g class="accordion">
+              <rect x="10" y="44" width="40" height="22" rx="5" fill="url(#acc)" stroke="#5a0f0f" stroke-width="1.2"/>
+              <rect x="12" y="46" width="10" height="18" rx="2" fill="#f4efe0"/>
+              <rect x="38" y="46" width="10" height="18" rx="2" fill="#f4efe0"/>
+              <path d="M14,50 H20 M14,54 H20 M14,58 H20 M14,62 H20" stroke="#555" stroke-width="0.8"/>
+              <circle cx="42" cy="50" r="1.5" fill="#333"/>
+              <circle cx="46" cy="54" r="1.5" fill="#333"/>
+              <circle cx="42" cy="58" r="1.5" fill="#333"/>
+              <rect class="bellows" x="22" y="46" width="16" height="18" fill="#7a1212"/>
+              <path d="M24,50 H36 M24,54 H36 M24,58 H36 M24,62 H36" stroke="#d9a35c" stroke-width="0.8" opacity="0.7"/>
+            </g>
+
+            <!-- Käed (kuhu kuuluvad ka käed) -->
+            <g class="larm">
+              <rect x="3.5" y="33" width="11" height="46" rx="5.5" fill="url(#skin)"/>
+              <ellipse cx="9" cy="81" rx="5" ry="6" fill="url(#skin)"/>
+            </g>
+            <g class="rarm">
+              <rect x="45.5" y="33" width="11" height="46" rx="5.5" fill="url(#skin)"/>
+              <ellipse cx="51" cy="81" rx="5" ry="6" fill="url(#skin)"/>
+            </g>
+
+            <!-- Pea -->
+            <ellipse cx="18" cy="14" rx="2.5" ry="4" fill="#b87a44"/>
+            <ellipse cx="42" cy="14" rx="2.5" ry="4" fill="#b87a44"/>
+            <ellipse cx="30" cy="13" rx="11.5" ry="13.5" fill="url(#skin)"/>
+            <path d="M17.5,13 Q15,-2 30,-1 Q45,-2 42.5,13 Q41,6 36,5 Q30,9 23,5 Q19,7 17.5,13 Z" fill="url(#hair)"/>
+            <path d="M18,12 Q14,24 18,30 L22,22 Z" fill="url(#hair)"/>
+            <ellipse cx="25.5" cy="13" rx="1.8" ry="1.2" fill="#2a1a10"/>
+            <ellipse cx="34.5" cy="13" rx="1.8" ry="1.2" fill="#2a1a10"/>
+            <path d="M22,8.5 Q25,6.5 28,8.5 M32,8.5 Q35,6.5 38,8.5" stroke="#2a1a10" stroke-width="1.3" fill="none"/>
+            <path d="M30,14 Q28,19 31,19" stroke="#7a4420" stroke-width="1" fill="none"/>
+            <path d="M26,23 Q30,25.5 34,23" stroke="#5a2e18" stroke-width="1.4" fill="none"/>
+
+            <!-- Banaan (ainult banaaniolekus) -->
+            <g transform="translate(51 79)">
+              <path class="banana" d="M-12,-2 Q0,-9 12,-2 Q2,3 -12,-2 Z" fill="url(#banana)" stroke="#b38f00" stroke-width="0.8"/>
+            </g>
+          </g>
+        </g>
+      </g>
+    </svg>
+  </div>
+
+  <button id="tantsu" type="button">Tantsi!</button>
+  <p id="olek" aria-live="polite"></p>
+
+  <script>
+    const stage = document.getElementById("stage");
+    const tarzan = document.getElementById("tarzan");
+    const nupp = document.getElementById("tantsu");
+    const olekTekst = document.getElementById("olek");
+
+    const LIIGUTUSED = ["m1", "m2", "m3", "m4", "m5"];
+    const BANAANI_VIIVE = 1000; // ms ilma vajutuseta
+    const LIAANI_VIIVE = 5000;  // ms ilma vajutuseta
+
+    const tekstid = {
+      dance: "Tantsib!",
+      banana: "Tarzan sööb banaani...",
+      vine: "Tarzan liugleb liaanil..."
+    };
+
+    let olek = "dance";
+    let viimaneVajutus = Date.now();
+
+    function seaOlek(uus) {
+      olek = uus;
+      stage.dataset.state = uus;
+      olekTekst.textContent = tekstid[uus];
+    }
+
+    function tantsi() {
+      viimaneVajutus = Date.now();
+      const liigutus = LIIGUTUSED[Math.floor(Math.random() * LIIGUTUSED.length)];
+      // Tühjendame klassi ja sunnime brauseri animatsiooni lähtestama
+      tarzan.setAttribute("class", "tarzan");
+      void tarzan.getBoundingClientRect();
+      tarzan.classList.add(liigutus);
+      seaOlek("dance");
+      olekTekst.textContent = liigutus === "m5" ? "Tarzan mängib akordioni!" : tekstid.dance;
+    }
+
+    nupp.addEventListener("click", tantsi);
+
+    // Kontroll iga 100 ms järel: kui vajutust ei ole, vaheta olekut
+    setInterval(() => {
+      const ooteaeg = Date.now() - viimaneVajutus;
+      if (ooteaeg >= LIAANI_VIIVE && olek !== "vine") {
+        tarzan.setAttribute("class", "tarzan");
+        seaOlek("vine");
+      } else if (ooteaeg >= BANAANI_VIIVE && olek === "dance") {
+        tarzan.setAttribute("class", "tarzan");
+        seaOlek("banana");
+      }
+    }, 100);
+
+    tarzan.setAttribute("class", "tarzan m1");
+    seaOlek("dance");
+  </script>
+</body>
+</html>
